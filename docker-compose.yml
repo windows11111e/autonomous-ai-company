@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: company_os
+      POSTGRES_USER: mahmoud
+      POSTGRES_PASSWORD: mahmoud
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  backend:
+    build: ./packages/backend
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: "postgresql://mahmoud:mahmoud@db:5432/company_os?schema=public"
+    depends_on:
+      - db
+  frontend:
+    build: ./packages/frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+volumes:
+  pgdata:
