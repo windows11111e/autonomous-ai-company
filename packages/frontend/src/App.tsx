@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { OfficeScene } from './office/OfficeScene';
 import { CommandCenter } from './ceo/CommandCenter';
 import { AgentPanel } from './ceo/AgentPanel';
+import { TaskBoard } from './components/TaskBoard';
+import { CommunicationPanel } from './components/CommunicationPanel';
+import { ProjectTimeline } from './components/ProjectTimeline';
+import { NotificationFeed } from './components/NotificationFeed';
 import { useCompanyStore } from './state/useCompanyStore';
 import { io } from 'socket.io-client';
 
@@ -27,7 +31,11 @@ export const App: React.FC = () => {
       <OfficeScene />
       <CommandCenter />
       <AgentPanel />
-      <div style={
+      <TaskBoard />
+      <CommunicationPanel />
+      <ProjectTimeline />
+      <NotificationFeed />
+      <div style={{
         position: 'fixed', bottom: 20, left: 20, color: '#666', fontSize: '12px',
         fontFamily: 'monospace',
       }}>
