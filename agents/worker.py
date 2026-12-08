@@ -6,6 +6,9 @@ from dataclasses import dataclass, asdict
 from enum import Enum
 from typing import Optional, Dict, Any
 import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class AgentState(str, Enum):
     IDLE = "IDLE"
@@ -30,17 +33,20 @@ class Agent:
     current_task_id: Optional[str] = None
 
 class AutonomousWorker:
-    def __init__(self, agent: Agent, backend_url: str = "http://localhost:4000"):
+    def __init__(self, agent: Agent, backend_url: str = None):
         self.agent = agent
-        self.backend_url = backend_url
+        self.backend_url = backend_url or os.getenv("AGENT_BACKEND_URL", "http://localhost:4000")
 
     async def sync_state(self):
         async with httpx.AsyncClient() as client:
-            await client.post(f"{self.backend_url}/api/agents/{self.agent.id}/state", json={
-                "state": self.agent.state,
-                "activity": self.agent.activity,
-                "location": self.agent.location,
-            })
+            try:
+                await client.post(f"{self.backend_url}/api/agents/{self.agent.id}/state", json={
+                    "state": self.agent.state,
+                    "activity": self.agent.activity,
+                    "location": self.agent.location,
+                })
+            except Exception as e:
+                print(f"Failed to sync state: {e}")
 
     async def execute_cycle(self, task_name: str, duration: float = 3.0):
         self.agent.state = AgentState.THINKING
@@ -59,6 +65,7 @@ class AutonomousWorker:
         await self.sync_state()
 
     async def run(self):
+        print(f"Worker {self.agent.name} ({self.agent.id}) started")
         while True:
             if self.agent.state == AgentState.IDLE:
                 await asyncio.sleep(1)
