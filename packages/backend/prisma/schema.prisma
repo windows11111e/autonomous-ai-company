@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgentState {
+  IDLE
+  THINKING
+  WORKING
+  COMMUNICATING
+  IN_MEETING
+  WAITING
+  BLOCKED
+  COMPLETED
+  ERROR
+}
+
+enum TaskStatus {
+  NEW
+  ASSIGNED
+  ACCEPTED
+  IN_PROGRESS
+  WAITING
+  BLOCKED
+  UNDER_REVIEW
+  AWAITING_APPROVAL
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model Agent {
+  id              String      @id @default(uuid())
+  name            String
+  avatar          String
+  role            String
+  departmentId    String
+  department      Department  @relation(fields: [departmentId], references: [id])
+  managerId       String?
+  manager         Agent       @relation("ReportsTo", fields: [managerId], references: [id])
+  reports         Agent[]     @relation("ReportsTo")
+  personality     Json        @default("{}")
+  skills          Json        @default("[]")
+  state           AgentState  @default(IDLE)
+  location        String      @default("reception")
+  activity        String      @default("idle")
+  currentTaskId   String?
+  currentTask     Task        @relation(fields: [currentTaskId], references: [id], onDelete: SetNull)
+  performance     Float       @default(0)
+  workingHours    Json        @default("{}")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model Department {
+  id          String   @id @default(uuid())
+  name        String
+  floor       Int
+  visualId    String
+  managerId   String?
+  manager     Agent    @relation(fields: [managerId], references: [id])
+  agents      Agent[]
+  tasks       Task[]
+  projects    Project[]
+  channels    Channel[]
+  budgets     Budget[]
+  createdAt   DateTime @default(now())
+}
+
+model Task {
+  id              String      @id @default(uuid())
+  name            String
+  description     String
+  assigneeId      String
+  assignee        Agent       @relation(fields: [assigneeId], references: [id])
+  departmentId    String
+  department      Department  @relation(fields: [departmentId], references: [id])
+  projectId       String?
+  project         Project     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  priority        Int         @default(1)
+  deadline        DateTime?
+  dependencies    String[]
+  requiredSkills  Json        @default("[]")
+  deliverables    Json        @default("[]")
+  status          TaskStatus  @default(NEW)
+  progress        Float       @default(0)
+  createdAt       DateTime    @default(now())
+  completedAt     DateTime?
+  approvalRequired Boolean    @default(false)
+  approvedById    String?
+  approvedBy      Agent?      @relation(fields: [approvedById], references: [id])
+  result          String?
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  managerId   String
+  manager     Agent    @relation(fields: [managerId], references: [id])
+  budget      Float    @default(0)
+  status      String   @default("ACTIVE")
+  startDate   DateTime @default(now())
+  endDate     DateTime?
+  tasks       Task[]
+  channels    Channel[]
+  createdAt   DateTime @default(now())
+}
+
+model Channel {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  departmentId String?
+  department  Department? @relation(fields: [departmentId], references: [id])
+  projectId   String?
+  project     Project?   @relation(fields: [projectId], references: [id])
+  messages    Message[]
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  senderId  String
+  sender    Agent    @relation(fields: [senderId], references: [id])
+  channelId String
+  channel   Channel  @relation(fields: [channelId], references: [id])
+  content   String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
+
+model Meeting {
+  id          String   @id @default(uuid())
+  title       String
+  agenda      String
+  departmentId String?
+  department  Department? @relation(fields: [departmentId], references: [id])
+  projectId   String?
+  project     Project?   @relation(fields: [projectId], references: [id])
+  startTime   DateTime
+  endTime     DateTime?
+  summary     String?
+  actionItems Json?
+  participants String[]
+  createdAt   DateTime @default(now())
+}
+
+model KnowledgeBase {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  accessLevel String   @default("PUBLIC")
+  departmentId String?
+  department  Department? @relation(fields: [departmentId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Budget {
+  id          String   @id @default(uuid())
+  departmentId String
+  department  Department @relation(fields: [departmentId], references: [id])
+  amount      Float
+  spent       Float    @default(0)
+  period      String
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  priority  String   @default("NORMAL")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  target    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
